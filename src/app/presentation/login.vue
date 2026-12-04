@@ -46,6 +46,7 @@
             </label>
             <input
               id="login-fullname"
+              ref="fullNameInput"
               v-model="fullName"
               type="text"
               class="form-control"
@@ -64,12 +65,12 @@
             </label>
             <input
               id="login-username"
+              ref="usernameInput"
               v-model="username"
               type="text"
               class="form-control"
               :class="{ 'is-invalid': !!fieldErrors.username || authFailed }"
               autocomplete="username"
-              autofocus
               @input="clearFieldError('username')"
             />
             <div v-if="fieldErrors.username" class="invalid-feedback d-block">
@@ -141,7 +142,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { invoke } from "@tauri-apps/api/core";
@@ -162,6 +163,8 @@ const error = ref("");
 const submitting = ref(false);
 const showPassword = ref(false);
 const authFailed = ref(false);
+const fullNameInput = ref<HTMLInputElement | null>(null);
+const usernameInput = ref<HTMLInputElement | null>(null);
 const fieldErrors = ref<{
   username?: string;
   password?: string;
@@ -179,6 +182,8 @@ async function init() {
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   }
+  await nextTick();
+  (setupMode.value ? fullNameInput.value : usernameInput.value)?.focus();
 }
 
 async function submit() {
