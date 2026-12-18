@@ -1130,22 +1130,24 @@ function compactMoney(v: number): string {
   return String(v);
 }
 
-const CHART_TOOLTIP = {
-  backgroundColor: "rgba(15, 23, 42, 0.94)",
-  padding: 12,
-  cornerRadius: 10,
-  displayColors: false,
-  titleColor: "#f8fafc",
-  bodyColor: "#e2e8f0",
-};
+function chartTooltip() {
+  return {
+    backgroundColor: cssVar("--pos-chart-tooltip-bg", "currentColor"),
+    padding: 12,
+    cornerRadius: 10,
+    displayColors: false,
+    titleColor: cssVar("--pos-chart-tooltip-title", "currentColor"),
+    bodyColor: cssVar("--pos-chart-tooltip-body", "currentColor"),
+  };
+}
 
 function renderCharts() {
   if (activeTab.value !== "overview") return;
 
-  const accent = cssVar("--pos-accent", "#6366f1");
-  const textMuted = cssVar("--pos-text-muted", "#8a94ad");
-  const surface = cssVar("--pos-surface", "#111830");
-  const grid = hexToRgba(cssVar("--pos-border", "#1f2a4d"), 0.6);
+  const accent = cssVar("--pos-accent", "currentColor");
+  const textMuted = cssVar("--pos-text-muted", "currentColor");
+  const surface = cssVar("--pos-surface", "transparent");
+  const grid = hexToRgba(cssVar("--pos-border", "transparent"), 0.6);
   const font = { family: cssVar("--pos-font", "system-ui"), size: 12 };
 
   if (trendCanvas.value) {
@@ -1188,7 +1190,7 @@ function renderCharts() {
         plugins: {
           legend: { display: false },
           tooltip: {
-            ...CHART_TOOLTIP,
+            ...chartTooltip(),
             titleFont: { ...font, weight: 600 },
             bodyFont: font,
             callbacks: {
@@ -1227,15 +1229,15 @@ function renderCharts() {
 
   if (catCanvas.value) {
     const palette = [
-      "#6366f1",
-      "#10b981",
-      "#f59e0b",
-      "#ef4444",
-      "#06b6d4",
-      "#a855f7",
-      "#84cc16",
-      "#ec4899",
-    ];
+      "--pos-chart-palette-1",
+      "--pos-chart-palette-2",
+      "--pos-chart-palette-3",
+      "--pos-chart-palette-4",
+      "--pos-chart-palette-5",
+      "--pos-chart-palette-6",
+      "--pos-chart-palette-7",
+      "--pos-chart-palette-8",
+    ].map((name) => cssVar(name, "currentColor"));
     const values = categories.value.map((c) => Number(c.revenue.toFixed(2)));
     const total = values.reduce((a, b) => a + b, 0);
     if (catChart) {
@@ -1281,7 +1283,7 @@ function renderCharts() {
             },
           },
           tooltip: {
-            ...CHART_TOOLTIP,
+            ...chartTooltip(),
             titleFont: { ...font, weight: 600 },
             bodyFont: font,
             callbacks: {

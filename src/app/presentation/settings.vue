@@ -1829,7 +1829,7 @@ async function exportWorkbook() {
   object-fit: contain;
   border-radius: 6px;
   border: 1px solid var(--pos-border);
-  background: #fff;
+  background: var(--pos-on-accent);
   padding: 2px;
 }
 </style>

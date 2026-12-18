@@ -285,6 +285,48 @@ export interface CustomerLedgerRow {
   created_at: string;
 }
 
+export interface SidebarNavItem {
+  to: string;
+  label: string;
+  icon: string;
+}
+
+export interface SidebarNavSection {
+  label?: string;
+  items: SidebarNavItem[];
+}
+
+export interface DashboardSeriesPoint {
+  label: string;
+  revenue: number;
+  orders: number;
+}
+
+export interface DashboardRecentSale {
+  id: number;
+  saleNo: string;
+  customer: string;
+  itemCount: number;
+  total: number;
+  status: "paid" | "refunded" | "voided";
+}
+
+export interface DashboardKpis {
+  revenue: number;
+  orders: number;
+  avgTicket: number;
+  monthRevenue: number;
+  todayTaxes: number;
+  yesterdayRevenue: number;
+  yesterdayOrders: number;
+  lastMonthRevenue: number;
+  taxRate: number;
+  hourly: DashboardSeriesPoint[];
+  daily: DashboardSeriesPoint[];
+  monthly: DashboardSeriesPoint[];
+  recentSales: DashboardRecentSale[];
+}
+
 export interface SalesSummary {
   revenue: number;
   orders: number;

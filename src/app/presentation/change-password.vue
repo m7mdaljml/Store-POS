@@ -9,7 +9,7 @@
               width: 56px;
               height: 56px;
               font-size: 1.6rem;
-              background: linear-gradient(135deg, var(--pos-accent), #22d3ee);
+              background: linear-gradient(135deg, var(--pos-accent), var(--pos-accent-cyan));
             "
           >
             <i class="bi bi-key"></i>

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::Serialize;
 use sqlx::Row;
 use tauri::{AppHandle, Runtime};
@@ -124,32 +126,108 @@ pub async fn last_backup_time<R: Runtime>(app: AppHandle<R>) -> Result<Option<St
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct DashboardSeriesPoint {
+    pub label: String,
+    pub revenue: f64,
+    pub orders: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DashboardRecentSale {
+    pub id: i64,
+    pub sale_no: String,
+    pub customer: String,
+    pub item_count: i64,
+    pub total: f64,
+    pub status: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DashboardKpis {
     pub revenue: f64,
     pub orders: i64,
     pub avg_ticket: f64,
     pub month_revenue: f64,
     pub today_taxes: f64,
+    pub yesterday_revenue: f64,
+    pub yesterday_orders: i64,
+    pub last_month_revenue: f64,
+    pub tax_rate: f64,
+    pub hourly: Vec<DashboardSeriesPoint>,
+    pub daily: Vec<DashboardSeriesPoint>,
+    pub monthly: Vec<DashboardSeriesPoint>,
+    pub recent_sales: Vec<DashboardRecentSale>,
 }
 
-/// Today's and this month's sales KPIs for the dashboard. Admin-only, matching
-/// the `adminOnly` guard on the dashboard route.
-#[tauri::command]
-pub async fn dashboard_kpis<R: Runtime>(app: AppHandle<R>) -> Result<DashboardKpis, String> {
-    guard::require_admin(&app)?;
-    let pool = db::pool(&app).await?;
-
-    let today = sqlx::query(
+async fn dashboard_totals(
+    pool: &sqlx::SqlitePool,
+    date_expr: &str,
+) -> Result<(f64, i64, f64), String> {
+    let sql = format!(
         "SELECT
             TOTAL(total - COALESCE((SELECT TOTAL(amount) FROM refunds WHERE sale_id = sales.id), 0.0)) AS revenue,
             COUNT(*) AS orders,
             TOTAL(tax - COALESCE(tax * (SELECT TOTAL(amount) FROM refunds WHERE sale_id = sales.id) / NULLIF(total, 0.0), 0.0)) AS taxes
          FROM sales
-         WHERE status = 'completed' AND date(created_at, 'localtime') = date('now', 'localtime')",
+         WHERE status = 'completed' AND date(created_at, 'localtime') = {date_expr}"
+    );
+    let row = sqlx::query(&sql)
+        .fetch_one(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok((
+        row.try_get("revenue").map_err(|e| e.to_string())?,
+        row.try_get("orders").map_err(|e| e.to_string())?,
+        row.try_get("taxes").map_err(|e| e.to_string())?,
+    ))
+}
+
+async fn dashboard_series(
+    pool: &sqlx::SqlitePool,
+    start_date: &str,
+) -> Result<Vec<DashboardSeriesPoint>, String> {
+    let rows: Vec<(String, f64, i64)> = sqlx::query_as(
+        "WITH RECURSIVE days(d) AS (
+            SELECT ?1
+            UNION ALL
+            SELECT date(d, '+1 day') FROM days WHERE d < date('now', 'localtime')
+         )
+         SELECT days.d AS bucket,
+                TOTAL(s.total - COALESCE((SELECT TOTAL(amount) FROM refunds WHERE sale_id = s.id), 0.0)) AS revenue,
+                COUNT(s.id) AS orders
+         FROM days
+         LEFT JOIN sales s
+           ON s.status = 'completed' AND date(s.created_at, 'localtime') = days.d
+         GROUP BY days.d
+         ORDER BY days.d",
     )
-    .fetch_one(&pool)
+    .bind(start_date)
+    .fetch_all(pool)
     .await
     .map_err(|e| e.to_string())?;
+    Ok(rows
+        .into_iter()
+        .map(|(label, revenue, orders)| DashboardSeriesPoint {
+            label,
+            revenue,
+            orders,
+        })
+        .collect())
+}
+
+/// Dashboard KPIs plus the derived series used by the dashboard widgets.
+/// Admin-only, matching the `adminOnly` guard on the dashboard route.
+#[tauri::command]
+pub async fn dashboard_kpis<R: Runtime>(app: AppHandle<R>) -> Result<DashboardKpis, String> {
+    guard::require_admin(&app)?;
+    let pool = db::pool(&app).await?;
+
+    let (revenue, orders, taxes) =
+        dashboard_totals(&pool, "date('now', 'localtime')").await?;
+    let (yesterday_revenue, yesterday_orders, _) =
+        dashboard_totals(&pool, "date('now', 'localtime', '-1 day')").await?;
 
     let month = sqlx::query(
         "SELECT TOTAL(total - COALESCE((SELECT TOTAL(amount) FROM refunds WHERE sale_id = sales.id), 0.0)) AS revenue
@@ -160,11 +238,97 @@ pub async fn dashboard_kpis<R: Runtime>(app: AppHandle<R>) -> Result<DashboardKp
     .fetch_one(&pool)
     .await
     .map_err(|e| e.to_string())?;
-
-    let revenue: f64 = today.try_get("revenue").map_err(|e| e.to_string())?;
-    let orders: i64 = today.try_get("orders").map_err(|e| e.to_string())?;
-    let taxes: f64 = today.try_get("taxes").map_err(|e| e.to_string())?;
     let month_revenue: f64 = month.try_get("revenue").map_err(|e| e.to_string())?;
+
+    let last_month = sqlx::query(
+        "SELECT TOTAL(total - COALESCE((SELECT TOTAL(amount) FROM refunds WHERE sale_id = sales.id), 0.0)) AS revenue
+         FROM sales
+         WHERE status = 'completed'
+           AND strftime('%Y-%m', created_at, 'localtime') =
+               strftime('%Y-%m', date('now', 'localtime', '-1 month'))",
+    )
+    .fetch_one(&pool)
+    .await
+    .map_err(|e| e.to_string())?;
+    let last_month_revenue: f64 = last_month.try_get("revenue").map_err(|e| e.to_string())?;
+
+    let tax_rate_row = sqlx::query(
+        "SELECT COALESCE((SELECT rate FROM tax_profiles WHERE is_default = 1 LIMIT 1), 0.0) AS rate",
+    )
+    .fetch_one(&pool)
+    .await
+    .map_err(|e| e.to_string())?;
+    let tax_rate: f64 = tax_rate_row.try_get("rate").map_err(|e| e.to_string())?;
+
+    let hour_rows: Vec<(i64, f64, i64)> = sqlx::query_as(
+        "SELECT CAST(strftime('%H', created_at, 'localtime') AS INTEGER) AS hour,
+                TOTAL(total - COALESCE((SELECT TOTAL(amount) FROM refunds WHERE sale_id = sales.id), 0.0)) AS revenue,
+                COUNT(*) AS orders
+         FROM sales
+         WHERE status = 'completed' AND date(created_at, 'localtime') = date('now', 'localtime')
+         GROUP BY hour ORDER BY hour",
+    )
+    .fetch_all(&pool)
+    .await
+    .map_err(|e| e.to_string())?;
+    let hour_map: HashMap<i64, (f64, i64)> = hour_rows
+        .into_iter()
+        .map(|(hour, revenue, orders)| (hour, (revenue, orders)))
+        .collect();
+    let hourly: Vec<DashboardSeriesPoint> = (0..24)
+        .map(|hour| {
+            let (revenue, orders) = hour_map.get(&hour).copied().unwrap_or((0.0, 0));
+            DashboardSeriesPoint {
+                label: hour.to_string(),
+                revenue,
+                orders,
+            }
+        })
+        .collect();
+
+    let daily = dashboard_series(
+        &pool,
+        "date('now', 'localtime', '-6 days')",
+    )
+    .await?;
+    let monthly = dashboard_series(&pool, "date('now', 'localtime', 'start of month')").await?;
+
+    let sale_rows: Vec<(i64, String, Option<String>, i64, f64, String, f64)> = sqlx::query_as(
+        "SELECT s.id, s.sale_no, c.name,
+                (SELECT COUNT(*) FROM sale_items si WHERE si.sale_id = s.id) AS item_count,
+                s.total - COALESCE((SELECT TOTAL(amount) FROM refunds r WHERE r.sale_id = s.id), 0.0) AS total,
+                s.status,
+                COALESCE((SELECT TOTAL(amount) FROM refunds r WHERE r.sale_id = s.id), 0.0) AS refunded
+         FROM sales s
+         LEFT JOIN customers c ON c.id = s.customer_id
+         WHERE s.status IN ('completed', 'voided')
+         ORDER BY s.created_at DESC, s.id DESC
+         LIMIT 10",
+    )
+    .fetch_all(&pool)
+    .await
+    .map_err(|e| e.to_string())?;
+    let recent_sales: Vec<DashboardRecentSale> = sale_rows
+        .into_iter()
+        .map(|(id, sale_no, customer, item_count, total, status, refunded)| {
+            let status = if status == "voided" {
+                "voided"
+            } else if refunded > 0.0 {
+                "refunded"
+            } else {
+                "paid"
+            }
+            .to_string();
+            DashboardRecentSale {
+                id,
+                sale_no,
+                customer: customer.unwrap_or_default(),
+                item_count,
+                total,
+                status,
+            }
+        })
+        .collect();
 
     Ok(DashboardKpis {
         revenue,
@@ -172,5 +336,13 @@ pub async fn dashboard_kpis<R: Runtime>(app: AppHandle<R>) -> Result<DashboardKp
         avg_ticket: if orders > 0 { revenue / orders as f64 } else { 0.0 },
         month_revenue,
         today_taxes: taxes,
+        yesterday_revenue,
+        yesterday_orders,
+        last_month_revenue,
+        tax_rate,
+        hourly,
+        daily,
+        monthly,
+        recent_sales,
     })
 }

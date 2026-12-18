@@ -1,183 +1,80 @@
 <template>
-  <div>
-    <h1 class="h4 mb-3">{{ t("dashboard.title") }}</h1>
-
-    <div class="row g-3 mb-3">
-      <div class="col-6 col-lg">
-        <div class="kpi-card">
-          <div class="kpi-icon"><i class="bi bi-cash-stack"></i></div>
-          <div>
-            <div class="kpi-label">{{ t("dashboard.todayRevenue") }}</div>
-            <div class="kpi-value">{{ fmt(kpi.revenue) }}</div>
-          </div>
-        </div>
+  <div class="dashboard-page">
+    <div class="dashboard-header">
+      <div>
+        <h1 class="dashboard-title">{{ greeting }}</h1>
+        <p class="dashboard-subtitle">{{ t("dashboard.greetingSubtitle") }}</p>
       </div>
-      <div class="col-6 col-lg">
-        <div class="kpi-card">
-          <div class="kpi-icon"><i class="bi bi-receipt"></i></div>
-          <div>
-            <div class="kpi-label">{{ t("dashboard.todayOrders") }}</div>
-            <div class="kpi-value">{{ kpi.orders }}</div>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-lg">
-        <div class="kpi-card">
-          <div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
-          <div>
-            <div class="kpi-label">{{ t("dashboard.avgTicket") }}</div>
-            <div class="kpi-value">{{ fmt(kpi.avgTicket) }}</div>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-lg">
-        <div class="kpi-card">
-          <div class="kpi-icon"><i class="bi bi-calendar-month"></i></div>
-          <div>
-            <div class="kpi-label">{{ t("dashboard.thisMonth") }}</div>
-            <div class="kpi-value">{{ fmt(kpi.monthRevenue) }}</div>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-lg">
-        <div class="kpi-card">
-          <div class="kpi-icon"><i class="bi bi-percent"></i></div>
-          <div>
-            <div class="kpi-label">{{ t("dashboard.todayTaxes") }}</div>
-            <div class="kpi-value">{{ fmt(kpi.todayTaxes) }}</div>
-          </div>
-        </div>
-      </div>
+      <RouterLink to="/checkout" class="pos-btn primary">
+        <i class="bi bi-plus-lg"></i>
+        <span>{{ t("dashboard.newSale") }}</span>
+      </RouterLink>
     </div>
 
-    <div class="row g-3 mb-3">
-      <div class="col-6 col-lg">
-        <div class="kpi-card">
-          <div class="kpi-icon"><i class="bi bi-box-seam"></i></div>
-          <div>
-            <div class="kpi-label">{{ t("dashboard.totalProducts") }}</div>
-            <div class="kpi-value">{{ totalProducts }}</div>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-lg">
-        <div class="kpi-card">
-          <div class="kpi-icon"><i class="bi bi-check-circle"></i></div>
-          <div>
-            <div class="kpi-label">{{ t("dashboard.activeProducts") }}</div>
-            <div class="kpi-value">{{ activeProducts }}</div>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-lg">
-        <div class="kpi-card">
-          <div class="kpi-icon"><i class="bi bi-boxes"></i></div>
-          <div>
-            <div class="kpi-label">{{ t("dashboard.unitsOnHand") }}</div>
-            <div class="kpi-value">{{ unitsOnHand }}</div>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-lg">
-        <div class="kpi-card" :class="lowStock.length ? 'border-danger' : ''">
-          <div
-            class="kpi-icon"
-            :class="lowStock.length ? 'text-danger' : 'text-success'"
-          >
-            <i class="bi bi-exclamation-triangle"></i>
-          </div>
-          <div>
-            <div class="kpi-label">{{ t("dashboard.lowStock") }}</div>
-            <div
-              class="kpi-value"
-              :class="lowStock.length ? 'text-danger' : 'text-success'"
-            >
-              {{ lowStock.length }}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <section class="kpi-grid">
+      <KpiCard
+        :icon="'bi-cash-stack'"
+        :label="t('dashboard.todayRevenue')"
+        :value="fmt(kpi.revenue)"
+        :trend="revenueTrend.trend"
+        :delta="revenueTrend.delta"
+        :caption="t('dashboard.vsYesterday')"
+        :spark="kpi.hourly.map((point) => point.revenue)"
+      />
+      <KpiCard
+        :icon="'bi-receipt'"
+        :label="t('dashboard.todayOrders')"
+        :value="String(kpi.orders)"
+        :trend="ordersTrend.trend"
+        :delta="ordersTrend.delta"
+        :caption="t('dashboard.vsYesterday')"
+        :spark="kpi.hourly.map((point) => point.orders)"
+      />
+      <KpiCard
+        :icon="'bi-graph-up-arrow'"
+        :label="t('dashboard.avgTicket')"
+        :value="fmt(kpi.avgTicket)"
+        :trend="avgTicketTrend.trend"
+        :delta="avgTicketTrend.delta"
+        :caption="t('dashboard.vsYesterday')"
+        :spark="hourlyAverage"
+      />
+      <KpiCard
+        :icon="'bi-calendar-month'"
+        :label="t('dashboard.thisMonth')"
+        :value="fmt(kpi.monthRevenue)"
+        :trend="monthTrend.trend"
+        :delta="monthTrend.delta"
+        :caption="t('dashboard.vsLastMonth')"
+        :spark="kpi.daily.map((point) => point.revenue)"
+      />
+      <KpiCard
+        :icon="'bi-percent'"
+        :label="t('dashboard.todayTaxes')"
+        :value="fmt(kpi.todayTaxes)"
+        :chip="t('dashboard.vat', { rate: kpi.taxRate })"
+        :spark="kpi.hourly.map((point) => point.revenue)"
+      />
+    </section>
 
-    <div class="card">
-      <div
-        class="card-header d-flex align-items-center justify-content-between"
-      >
-        <span class="fw-semibold">
-          <i class="bi bi-exclamation-triangle mx-1 text-warning"></i
-          >{{ t("dashboard.lowStockAlerts") }}
-        </span>
-        <RouterLink to="/stock" class="btn btn-sm btn-outline-secondary">
-          <i class="bi bi-boxes mx-1"></i>{{ t("dashboard.goToStock") }}
-        </RouterLink>
-      </div>
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
-          <thead v-if="lowStock.length">
-            <tr>
-              <th style="width: 52px"></th>
-              <th>{{ t("dashboard.product") }}</th>
-              <th>{{ t("dashboard.category") }}</th>
-              <th class="text-start">{{ t("dashboard.inStock") }}</th>
-              <th class="text-start">{{ t("dashboard.reorderLevel") }}</th>
-              <th>{{ t("common.status") }}</th>
-            </tr>
-          </thead>
-          <tbody v-if="!catalog.loaded">
-            <tr>
-              <td colspan="6" class="text-center text-muted py-4">
-                {{ t("common.loading") }}
-              </td>
-            </tr>
-          </tbody>
-          <tbody v-else-if="!lowStock.length">
-            <tr>
-              <td colspan="6" class="p-0 border-0">
-                <EmptyState
-                  :image="emptyLowStock"
-                  :message="t('dashboard.noLowStock')"
-                />
-              </td>
-            </tr>
-          </tbody>
-          <tbody v-for="p in lowStock" :key="p.id">
-            <tr>
-              <td>
-                <img
-                  v-if="p.image_path"
-                  :src="convertFileSrc(p.image_path)"
-                  class="product-thumb"
-                  alt=""
-                />
-                <div v-else class="product-thumb product-thumb-empty">
-                  <i class="bi bi-image"></i>
-                </div>
-              </td>
-              <td class="fw-semibold">{{ p.name }}</td>
-              <td class="text-muted">{{ categoryName(p.category_id) }}</td>
-              <td class="text-start fw-semibold text-danger">
-                {{ p.stock_qty }}
-              </td>
-              <td class="text-start text-muted">{{ p.reorder_level }}</td>
-              <td>
-                <span
-                  class="badge"
-                  :class="
-                    p.stock_qty === 0 ? 'text-bg-danger' : 'text-bg-warning'
-                  "
-                >
-                  {{
-                    p.stock_qty === 0
-                      ? t("dashboard.outOfStock")
-                      : t("dashboard.low")
-                  }}
-                </span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <section class="dashboard-split">
+      <SalesChart
+        :points="chartPoints"
+        :period="period"
+        @update:period="period = $event"
+      />
+      <LowStockPanel :products="catalog.products" :loaded="catalog.loaded" />
+    </section>
+
+    <section class="dashboard-split">
+      <RecentSalesTable :sales="kpi.recentSales" />
+      <InventoryHealth
+        :total-products="totalProducts"
+        :active-products="activeProducts"
+        :units-on-hand="unitsOnHand"
+        :low-count="lowStock.length"
+      />
+    </section>
   </div>
 </template>
 
@@ -185,66 +82,131 @@
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
-import EmptyState from "../../components/EmptyState.vue";
+import { invoke } from "@tauri-apps/api/core";
+import KpiCard from "../../components/KpiCard.vue";
+import SalesChart from "../../components/SalesChart.vue";
+import LowStockPanel from "../../components/LowStockPanel.vue";
+import RecentSalesTable from "../../components/RecentSalesTable.vue";
+import InventoryHealth from "../../components/InventoryHealth.vue";
+import { useAuth } from "../../composables/useAuth";
 import { useCatalogStore } from "../../stores/catalog";
-import { useSettingsStore } from "../../stores/settings";
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { formatMoney } from "../../lib/currency";
-import emptyLowStock from "../../assets/empty/low-stock.svg";
+import type { DashboardKpis } from "../../types";
 
-const catalog = useCatalogStore();
-const settings = useSettingsStore();
-const { t } = useI18n();
+type Period = "today" | "week" | "month";
+type Trend = "up" | "down" | "neutral";
 
-interface SalesKpi {
-  revenue: number;
-  orders: number;
-  avgTicket: number;
-  monthRevenue: number;
-  todayTaxes: number;
+interface TrendInfo {
+  trend: Trend;
+  delta: string;
 }
 
-const kpi = ref<SalesKpi>({
+const catalog = useCatalogStore();
+const auth = useAuth();
+const { t } = useI18n();
+
+const emptyKpis: DashboardKpis = {
   revenue: 0,
   orders: 0,
   avgTicket: 0,
   monthRevenue: 0,
   todayTaxes: 0,
+  yesterdayRevenue: 0,
+  yesterdayOrders: 0,
+  lastMonthRevenue: 0,
+  taxRate: 0,
+  hourly: [],
+  daily: [],
+  monthly: [],
+  recentSales: [],
+};
+
+const kpi = ref<DashboardKpis>(emptyKpis);
+const period = ref<Period>("today");
+
+const username = computed(() => auth.user?.username ?? t("nav.dashboard"));
+
+const greeting = computed(() => {
+  const hour = new Date().getHours();
+  if (hour < 12) return t("dashboard.greetingMorning", { username: username.value });
+  if (hour < 18) return t("dashboard.greetingAfternoon", { username: username.value });
+  return t("dashboard.greetingEvening", { username: username.value });
 });
 
-async function loadKpis() {
-  try {
-    kpi.value = await invoke<SalesKpi>("dashboard_kpis");
-  } catch {
-    // Leave zeros when the KPIs cannot be loaded (e.g. no session yet).
-  }
-}
+const chartPoints = computed(() => {
+  if (period.value === "week") return kpi.value.daily;
+  if (period.value === "month") return kpi.value.monthly;
+  return kpi.value.hourly;
+});
 
-function fmt(n: number): string {
-  return formatMoney(n);
-}
-
-const lowStock = computed(() =>
-  catalog.products.filter(
-    (p) =>
-      p.is_active === 1 &&
-      p.reorder_level > 0 &&
-      p.stock_qty <= p.reorder_level,
+const hourlyAverage = computed(() =>
+  kpi.value.hourly.map((point) =>
+    point.orders > 0 ? point.revenue / point.orders : 0,
   ),
 );
 
+const lowStock = computed(() =>
+  catalog.products.filter(
+    (product) =>
+      product.is_active === 1 &&
+      product.reorder_level > 0 &&
+      product.stock_qty <= product.reorder_level,
+  ),
+);
 const totalProducts = computed(() => catalog.products.length);
 const activeProducts = computed(
-  () => catalog.products.filter((p) => p.is_active === 1).length,
+  () => catalog.products.filter((product) => product.is_active === 1).length,
 );
 const unitsOnHand = computed(() =>
-  catalog.products.reduce((sum, p) => sum + p.stock_qty, 0),
+  catalog.products.reduce((sum, product) => sum + product.stock_qty, 0),
 );
 
-const categoryName = (id: number | null) =>
-  catalog.categories.find((c) => c.id === id)?.name ?? "-";
+const yesterdayAverage = computed(() =>
+  kpi.value.yesterdayOrders > 0
+    ? kpi.value.yesterdayRevenue / kpi.value.yesterdayOrders
+    : 0,
+);
+
+const revenueTrend = computed(() =>
+  change(kpi.value.revenue, kpi.value.yesterdayRevenue),
+);
+const ordersTrend = computed(() =>
+  change(kpi.value.orders, kpi.value.yesterdayOrders),
+);
+const avgTicketTrend = computed(() =>
+  change(kpi.value.avgTicket, yesterdayAverage.value),
+);
+const monthTrend = computed(() =>
+  change(kpi.value.monthRevenue, kpi.value.lastMonthRevenue),
+);
+
+function change(current: number, previous: number): TrendInfo {
+  const value =
+    previous > 0
+      ? ((current - previous) / previous) * 100
+      : current > 0
+        ? 100
+        : 0;
+  const rounded = Math.abs(value).toFixed(1).replace(/\.0$/, "");
+  return {
+    trend: value > 0 ? "up" : value < 0 ? "down" : "neutral",
+    delta: `${value > 0 ? "+" : ""}${rounded}%`,
+  };
+}
+
+function fmt(value: number): string {
+  return formatMoney(value);
+}
+
+async function loadKpis(): Promise<void> {
+  try {
+    kpi.value = await invoke<DashboardKpis>("dashboard_kpis");
+  } catch {
+    kpi.value = emptyKpis;
+  }
+}
 
 onMounted(async () => {
-  await Promise.allSettled([catalog.load(), settings.load(), loadKpis()]);
+  await Promise.allSettled([catalog.load(), loadKpis()]);
 });
 </script>
