@@ -50,8 +50,10 @@
   --pos-drawer-shadow: 0 18px 40px rgba(20, 24, 39, 0.18);
   --pos-scrim: rgba(20, 24, 39, 0.25);
   --pos-login-brand-bg: #eef0fb;
-  --pos-login-glow-a: rgba(91, 104, 232, 0.22);
-  --pos-login-glow-b: rgba(116, 71, 224, 0.16);
+  --glow-1: rgba(91, 104, 232, 0.26);
+  --glow-2: rgba(116, 71, 224, 0.2);
+  --glow-3: rgba(14, 165, 233, 0.16);
+  --aurora-op: 0.22;
   --pos-grid-overlay: rgba(20, 24, 39, 0.04);
   --pos-mask-solid: #000000;
   --pos-chart-line: #4f5bd5;
@@ -105,6 +107,26 @@
   --pos-table-hover: #f8f9fd;
   --pos-spinner-track: rgba(255, 255, 255, 0.33);
   --pos-spinner-foreground: #ffffff;
+
+  /* Loader v2 tokens (reference: x-reference-dark.html) */
+  --loader-bg: var(--pos-page-bg);
+  --loader-text: var(--pos-text);
+  --loader-muted: var(--pos-text-muted);
+  --loader-track: #1b2030;
+  --loader-a1: #6f7dff;
+  --loader-a2: #8a5cff;
+  --loader-a3: #38bdf8;
+  --loader-blob1: rgba(111, 125, 255, 0.38);
+  --loader-blob2: rgba(138, 92, 255, 0.3);
+  --loader-blob3: rgba(56, 189, 248, 0.2);
+  --loader-grid: rgba(255, 255, 255, 0.04);
+  --loader-chip-bg: rgba(255, 255, 255, 0.06);
+  --loader-chip-border: rgba(255, 255, 255, 0.12);
+  --loader-icon: #9aa5ff;
+  --loader-ring: rgba(143, 155, 255, 0.22);
+  --loader-tile-shadow: 0 20px 56px rgba(111, 125, 255, 0.5);
+  --loader-name-from: #e8eaf2;
+  --loader-name-via: #9aa5ff;
 
   --pos-space-xs: 4px;
   --pos-space-sm: 8px;
@@ -192,8 +214,10 @@
   --pos-drawer-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   --pos-scrim: rgba(0, 0, 0, 0.45);
   --pos-login-brand-bg: #0d1019;
-  --pos-login-glow-a: rgba(111, 125, 255, 0.35);
-  --pos-login-glow-b: rgba(138, 92, 255, 0.3);
+  --glow-1: rgba(111, 125, 255, 0.38);
+  --glow-2: rgba(138, 92, 255, 0.3);
+  --glow-3: rgba(56, 189, 248, 0.18);
+  --aurora-op: 0.28;
   --pos-grid-overlay: rgba(255, 255, 255, 0.031);
   --pos-mask-solid: #000000;
   --pos-chart-line: #8f9bff;
@@ -247,6 +271,26 @@
   --pos-table-hover: #151a28;
   --pos-spinner-track: rgba(255, 255, 255, 0.33);
   --pos-spinner-foreground: #ffffff;
+
+  /* Loader v2 tokens (reference: x-reference-dark.html) */
+  --loader-bg: var(--pos-page-bg);
+  --loader-text: var(--pos-text);
+  --loader-muted: var(--pos-text-muted);
+  --loader-track: #1b2030;
+  --loader-a1: #6f7dff;
+  --loader-a2: #8a5cff;
+  --loader-a3: #38bdf8;
+  --loader-blob1: rgba(111, 125, 255, 0.38);
+  --loader-blob2: rgba(138, 92, 255, 0.3);
+  --loader-blob3: rgba(56, 189, 248, 0.2);
+  --loader-grid: rgba(255, 255, 255, 0.04);
+  --loader-chip-bg: rgba(255, 255, 255, 0.06);
+  --loader-chip-border: rgba(255, 255, 255, 0.12);
+  --loader-icon: #9aa5ff;
+  --loader-ring: rgba(143, 155, 255, 0.22);
+  --loader-tile-shadow: 0 20px 56px rgba(111, 125, 255, 0.5);
+  --loader-name-from: #e8eaf2;
+  --loader-name-via: #9aa5ff;
 
   --pos-bg: var(--pos-page-bg);
   --pos-surface: var(--pos-card-bg);
@@ -3059,33 +3103,81 @@ body,
 .login-brand {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   min-width: 0;
   padding: 56px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 40px;
-  background:
-    radial-gradient(600px 400px at 15% 10%, var(--pos-login-glow-a), transparent 60%),
-    radial-gradient(500px 400px at 90% 85%, var(--pos-login-glow-b), transparent 60%),
-    var(--pos-login-brand-bg);
+  background: var(--pos-login-brand-bg);
   border-inline-end: 1px solid var(--pos-card-border);
 }
 
-.login-brand::after {
-  content: "";
+.brand-fx {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.brand-fx .aurora {
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(from 0deg, var(--glow-1), var(--glow-3), var(--glow-2), var(--glow-1));
+  filter: blur(100px);
+  opacity: var(--aurora-op);
+  animation: fx-spin 40s linear infinite;
+}
+
+.brand-fx .glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  will-change: transform, opacity;
+}
+
+.brand-fx .g1 {
+  width: 560px;
+  height: 560px;
+  inset-inline-start: -140px;
+  inset-block-start: -160px;
+  background: var(--glow-1);
+  animation: fx-g1 14s ease-in-out infinite;
+}
+
+.brand-fx .g2 {
+  width: 520px;
+  height: 520px;
+  inset-inline-end: -160px;
+  inset-block-end: -180px;
+  background: var(--glow-2);
+  animation: fx-g2 18s ease-in-out infinite;
+}
+
+.brand-fx .g3 {
+  width: 380px;
+  height: 380px;
+  inset-inline-start: 35%;
+  inset-block-start: 30%;
+  background: var(--glow-3);
+  animation: fx-g3 22s ease-in-out infinite;
+}
+
+.brand-fx .grid {
+  position: absolute;
+  inset: -48px;
   background-image:
     linear-gradient(var(--pos-grid-overlay) 1px, transparent 1px),
     linear-gradient(90deg, var(--pos-grid-overlay) 1px, transparent 1px);
   background-size: 48px 48px;
   -webkit-mask-image: radial-gradient(ellipse at center, var(--pos-mask-solid) 30%, transparent 75%);
   mask-image: radial-gradient(ellipse at center, var(--pos-mask-solid) 30%, transparent 75%);
-  pointer-events: none;
+  animation: fx-grid 24s linear infinite;
 }
 
-.login-brand > * {
+.brand-content {
   position: relative;
   z-index: 1;
 }
@@ -3099,6 +3191,8 @@ body,
 }
 
 .login-brand-tile {
+  position: relative;
+  isolation: isolate;
   width: 44px;
   height: 44px;
   flex: none;
@@ -3106,9 +3200,26 @@ body,
   place-items: center;
   border-radius: 13px;
   background: linear-gradient(135deg, var(--pos-accent-from), var(--pos-accent-to));
-  box-shadow: var(--pos-brand-shadow);
   color: var(--pos-on-accent);
   font-size: 22px;
+}
+
+.login-brand-tile > i {
+  position: relative;
+  z-index: 1;
+}
+
+.login-brand-tile::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--pos-accent-from), var(--pos-accent-to));
+  filter: blur(14px);
+  opacity: 0.6;
+  z-index: 0;
+  pointer-events: none;
+  animation: fx-logo-glow 3.5s ease-in-out infinite;
 }
 
 .login-brand-logo-img {
@@ -3351,6 +3462,73 @@ body,
   }
 }
 
+@keyframes fx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fx-g1 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(160px, 120px) scale(1.2);
+    opacity: 1;
+  }
+}
+
+@keyframes fx-g2 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(-180px, -110px) scale(1.15);
+    opacity: 1;
+  }
+}
+
+@keyframes fx-g3 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(0.9);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate(120px, -90px) scale(1.25);
+    opacity: 0.9;
+  }
+}
+
+@keyframes fx-grid {
+  to {
+    transform: translate(48px, 48px);
+  }
+}
+
+@keyframes fx-logo-glow {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+html.animations-paused .brand-fx .aurora,
+html.animations-paused .brand-fx .glow,
+html.animations-paused .brand-fx .grid,
+html.animations-paused .login-brand-tile::after {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -3361,6 +3539,13 @@ body,
   }
 
   .login-spinner {
+    animation: none;
+  }
+
+  .brand-fx .aurora,
+  .brand-fx .glow,
+  .brand-fx .grid,
+  .login-brand-tile::after {
     animation: none;
   }
 }
@@ -3394,6 +3579,10 @@ body,
   }
 
   .login-brand {
+    display: none;
+  }
+
+  .brand-fx {
     display: none;
   }
 

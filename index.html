@@ -14,6 +14,14 @@
               : "light";
         document.documentElement.setAttribute("data-bs-theme", theme);
         document.documentElement.style.colorScheme = theme;
+        var locale = localStorage.getItem("pos_locale");
+        var lang = locale === "ar" ? "ar" : "en";
+        document.documentElement.setAttribute("lang", lang);
+        document.documentElement.setAttribute(
+          "dir",
+          lang === "ar" ? "rtl" : "ltr",
+        );
+        window.__splashShownAt = performance.now();
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,52 +31,690 @@
       rel="stylesheet"
     />
     <title>Store POS</title>
-  </head>
-  <body>
-    <div id="app">
-      <div id="splash">
-        <img
-          src="/src/assets/logo.svg"
-          alt=""
-          onerror="this.style.display = 'none'"
-        />
-        <div class="splash-title">Store POS</div>
-        <div class="splash-spinner"></div>
-      </div>
-    </div>
     <style>
+      :root {
+        --loader-bg: #f5f6fb;
+        --loader-text: #141827;
+        --loader-muted: #5b6478;
+        --loader-track: #e3e6f0;
+        --loader-a1: #5b68e8;
+        --loader-a2: #7447e0;
+        --loader-a3: #0ea5e9;
+        --loader-blob1: rgba(91, 104, 232, 0.3);
+        --loader-blob2: rgba(116, 71, 224, 0.24);
+        --loader-blob3: rgba(14, 165, 233, 0.22);
+        --loader-grid: rgba(20, 24, 39, 0.045);
+        --loader-chip-bg: rgba(255, 255, 255, 0.78);
+        --loader-chip-border: #dfe3f1;
+        --loader-icon: #4f5bd5;
+        --loader-ring: rgba(91, 104, 232, 0.3);
+        --loader-tile-shadow: 0 20px 50px rgba(91, 104, 232, 0.4);
+        --loader-name-from: #141827;
+        --loader-name-via: #5b68e8;
+      }
+      [data-bs-theme="dark"] {
+        --loader-bg: #0a0c13;
+        --loader-text: #e8eaf2;
+        --loader-muted: #98a0b5;
+        --loader-track: #1b2030;
+        --loader-a1: #6f7dff;
+        --loader-a2: #8a5cff;
+        --loader-a3: #38bdf8;
+        --loader-blob1: rgba(111, 125, 255, 0.38);
+        --loader-blob2: rgba(138, 92, 255, 0.3);
+        --loader-blob3: rgba(56, 189, 248, 0.2);
+        --loader-grid: rgba(255, 255, 255, 0.04);
+        --loader-chip-bg: rgba(255, 255, 255, 0.06);
+        --loader-chip-border: rgba(255, 255, 255, 0.12);
+        --loader-icon: #9aa5ff;
+        --loader-ring: rgba(143, 155, 255, 0.22);
+        --loader-tile-shadow: 0 20px 56px rgba(111, 125, 255, 0.5);
+        --loader-name-from: #e8eaf2;
+        --loader-name-via: #9aa5ff;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--loader-bg);
+      }
       #splash {
         position: fixed;
         inset: 0;
+        z-index: 10000;
+        display: grid;
+        place-items: center;
+        background: var(--loader-bg);
+        overflow: hidden;
+        color: var(--loader-text);
+        font-family: Inter, system-ui, sans-serif;
+      }
+      #splash .blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(90px);
+        will-change: transform;
+      }
+      #splash .b1 {
+        width: 560px;
+        height: 560px;
+        left: -120px;
+        top: -160px;
+        background: var(--loader-blob1);
+        animation: drift1 16s ease-in-out infinite;
+      }
+      #splash .b2 {
+        width: 520px;
+        height: 520px;
+        right: -140px;
+        bottom: -180px;
+        background: var(--loader-blob2);
+        animation: drift2 19s ease-in-out infinite;
+      }
+      #splash .b3 {
+        width: 420px;
+        height: 420px;
+        left: 55%;
+        top: -120px;
+        background: var(--loader-blob3);
+        animation: drift3 22s ease-in-out infinite;
+      }
+      #splash .grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(var(--loader-grid) 1px, transparent 1px),
+          linear-gradient(90deg, var(--loader-grid) 1px, transparent 1px);
+        background-size: 44px 44px;
+        -webkit-mask-image: radial-gradient(
+          ellipse at center,
+          #000 15%,
+          transparent 68%
+        );
+        mask-image: radial-gradient(
+          ellipse at center,
+          #000 15%,
+          transparent 68%
+        );
+      }
+      #splash .spark {
+        position: absolute;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--loader-a3);
+        box-shadow: 0 0 10px var(--loader-a3);
+        opacity: 0;
+        animation: twinkle 3.2s ease-in-out infinite;
+      }
+      #splash .stack {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
-        gap: 18px;
-        background: canvas;
-        color: canvastext;
-        z-index: 9999;
-        font-family: Inter, system-ui, sans-serif;
+        gap: 22px;
       }
-      .splash-title {
-        font-size: 1.4rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
+      #splash .stage {
+        position: relative;
+        width: 240px;
+        height: 240px;
+        perspective: 700px;
       }
-      .splash-spinner {
-        width: 34px;
-        height: 34px;
+      #splash .track {
+        position: absolute;
+        inset: 12px;
         border-radius: 50%;
-        border: 3px solid buttonborder;
-        border-top-color: highlight;
-        animation: splash-spin 0.8s linear infinite;
+        border: 1px dashed var(--loader-ring);
+        animation: fadein 0.8s ease-out 0.4s both;
       }
-      @keyframes splash-spin {
+      #splash .ripple {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 104px;
+        height: 104px;
+        margin: -52px 0 0 -52px;
+        border-radius: 32px;
+        border: 1.5px solid var(--loader-a1);
+        opacity: 0;
+        animation: ripple 3.2s ease-out infinite;
+      }
+      #splash .ripple.r2 {
+        animation-delay: 1.6s;
+      }
+      #splash .orbit {
+        position: absolute;
+        inset: 0;
+        animation: spin 14s linear infinite;
+      }
+      #splash .sat {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 0;
+        height: 0;
+        transform: rotate(var(--a)) translateY(-108px);
+      }
+      #splash .up {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform: rotate(calc(var(--a) * -1));
+      }
+      #splash .chip {
+        position: absolute;
+        left: -20px;
+        top: -20px;
+        width: 40px;
+        height: 40px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+        background: var(--loader-chip-bg);
+        border: 1px solid var(--loader-chip-border);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 6px 18px rgba(20, 24, 60, 0.18);
+        animation:
+          spinr 14s linear infinite,
+          pop 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.3) both;
+        animation-delay: 0s, var(--d);
+      }
+      #splash .chip svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: var(--loader-icon);
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #splash .orbit2 {
+        position: absolute;
+        inset: 34px;
+        animation: spinr 7s linear infinite;
+      }
+      #splash .dot {
+        position: absolute;
+        left: 50%;
+        width: 6px;
+        height: 6px;
+        margin-left: -3px;
+        border-radius: 50%;
+        background: var(--loader-a3);
+        box-shadow: 0 0 12px var(--loader-a3);
+      }
+      #splash .dot.t {
+        top: -3px;
+      }
+      #splash .dot.b {
+        bottom: -3px;
+        background: var(--loader-a2);
+        box-shadow: 0 0 12px var(--loader-a2);
+      }
+      #splash .core {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 104px;
+        height: 104px;
+        margin: -52px 0 0 -52px;
+        animation: pop 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.25) both;
+      }
+      #splash .tilt {
+        width: 100%;
+        height: 100%;
+        animation: tilt 6s ease-in-out 0.7s infinite;
+        transform-style: preserve-3d;
+      }
+      #splash .edge {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 32px;
+        overflow: hidden;
+        padding: 3px;
+        box-shadow: var(--loader-tile-shadow);
+      }
+      #splash .edge::before {
+        content: "";
+        position: absolute;
+        inset: -60%;
+        background: conic-gradient(
+          from 0deg,
+          transparent 0 55%,
+          var(--loader-a3) 75%,
+          #fff 88%,
+          var(--loader-a1) 94%,
+          transparent 100%
+        );
+        animation: spin 2.8s linear infinite;
+      }
+      #splash .face {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 29px;
+        background: linear-gradient(145deg, var(--loader-a1), var(--loader-a2));
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      #splash .face::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          115deg,
+          transparent 35%,
+          rgba(255, 255, 255, 0.42) 50%,
+          transparent 65%
+        );
+        background-size: 260% 100%;
+        animation: sheen 2.8s ease-in-out 1s infinite;
+      }
+      #splash .face::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at 30% 18%,
+          rgba(255, 255, 255, 0.35),
+          transparent 55%
+        );
+      }
+      #splash .face svg {
+        position: relative;
+        z-index: 1;
+        width: 52px;
+        height: 52px;
+        fill: none;
+        stroke: #fff;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.25));
+      }
+      #splash .face svg path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        animation: draw 1s ease-out 0.35s forwards;
+      }
+      #splash .name {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        background: linear-gradient(
+          90deg,
+          var(--loader-name-from) 0 35%,
+          var(--loader-name-via) 50%,
+          var(--loader-name-from) 65% 100%
+        );
+        background-size: 250% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation:
+          rise 0.6s ease-out 0.6s both,
+          shimmer 3.2s ease-in-out 1.4s infinite;
+      }
+      #splash .bar {
+        position: relative;
+        width: 220px;
+        height: 5px;
+        border-radius: 99px;
+        background: var(--loader-track);
+        overflow: hidden;
+        animation: rise 0.5s ease-out 0.8s both;
+      }
+      #splash .bar::after {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 42%;
+        border-radius: inherit;
+        background: linear-gradient(
+          90deg,
+          var(--loader-a3),
+          var(--loader-a1),
+          var(--loader-a2)
+        );
+        box-shadow: 0 0 14px var(--loader-a1);
+        animation: slide 1.5s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+      }
+      [dir="rtl"] #splash .bar::after {
+        inset: 0 0 0 auto;
+        animation-direction: reverse;
+      }
+      #splash .msgs {
+        position: relative;
+        height: 20px;
+        width: 260px;
+        text-align: center;
+        margin-top: -6px;
+      }
+      #splash .msgs span {
+        position: absolute;
+        inset: 0;
+        font-size: 13px;
+        color: var(--loader-muted);
+        opacity: 0;
+        animation: msg 6s ease-in-out infinite;
+      }
+      #splash .msgs span:nth-child(1) {
+        animation-delay: 0.9s;
+      }
+      #splash .msgs span:nth-child(2) {
+        animation-delay: 2.9s;
+      }
+      #splash .msgs span:nth-child(3) {
+        animation-delay: 4.9s;
+      }
+      #splash.is-leaving {
+        animation: leave 0.45s ease-in forwards;
+      }
+      @keyframes spin {
         to {
           transform: rotate(360deg);
         }
       }
+      @keyframes spinr {
+        to {
+          transform: rotate(-360deg);
+        }
+      }
+      @keyframes drift1 {
+        50% {
+          transform: translate(120px, 90px) scale(1.15);
+        }
+      }
+      @keyframes drift2 {
+        50% {
+          transform: translate(-140px, -80px) scale(1.1);
+        }
+      }
+      @keyframes drift3 {
+        50% {
+          transform: translate(-160px, 120px) scale(0.9);
+        }
+      }
+      @keyframes twinkle {
+        0%,
+        100% {
+          opacity: 0;
+          transform: scale(0.4);
+        }
+        50% {
+          opacity: 0.9;
+          transform: scale(1.2);
+        }
+      }
+      @keyframes ripple {
+        0% {
+          opacity: 0.55;
+          transform: scale(0.9);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(2.5);
+        }
+      }
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: scale(0.6);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      @keyframes tilt {
+        0%,
+        100% {
+          transform: rotateY(-12deg) rotateX(7deg) translateY(0);
+        }
+        50% {
+          transform: rotateY(12deg) rotateX(-5deg) translateY(-6px);
+        }
+      }
+      @keyframes sheen {
+        0% {
+          background-position: 150% 0;
+        }
+        60%,
+        100% {
+          background-position: -50% 0;
+        }
+      }
+      @keyframes draw {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      @keyframes fadein {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes shimmer {
+        0% {
+          background-position: 120% 0;
+        }
+        60%,
+        100% {
+          background-position: -20% 0;
+        }
+      }
+      @keyframes slide {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(250%);
+        }
+      }
+      @keyframes msg {
+        0% {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        6%,
+        28% {
+          opacity: 1;
+          transform: none;
+        }
+        34%,
+        100% {
+          opacity: 0;
+          transform: translateY(-8px);
+        }
+      }
+      @keyframes leave {
+        to {
+          opacity: 0;
+          transform: scale(1.06);
+          filter: blur(10px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .blob,
+        #splash .spark,
+        #splash .ripple,
+        #splash .orbit,
+        #splash .orbit2,
+        #splash .chip,
+        #splash .tilt,
+        #splash .edge::before,
+        #splash .face::after,
+        #splash .name {
+          animation: none !important;
+        }
+        #splash .chip {
+          opacity: 1;
+        }
+        #splash .core {
+          animation: none;
+          opacity: 1;
+        }
+        #splash .face svg path {
+          animation: none;
+          stroke-dashoffset: 0;
+        }
+        #splash .name {
+          background: none;
+          color: var(--loader-text);
+        }
+        #splash .msgs span:first-child {
+          opacity: 1;
+          animation: none;
+        }
+        #splash .bar::after {
+          animation: pl 1.6s ease-in-out infinite;
+          width: 100%;
+          opacity: 0.5;
+        }
+        @keyframes pl {
+          50% {
+            opacity: 1;
+          }
+        }
+      }
     </style>
+  </head>
+  <body>
+    <div id="splash" role="status" aria-live="polite" aria-busy="true">
+      <div class="blob b1" aria-hidden="true"></div>
+      <div class="blob b2" aria-hidden="true"></div>
+      <div class="blob b3" aria-hidden="true"></div>
+      <div class="grid" aria-hidden="true"></div>
+      <i
+        class="spark"
+        style="left: 22%; top: 30%; animation-delay: 0.2s"
+        aria-hidden="true"
+      ></i>
+      <i
+        class="spark"
+        style="left: 78%; top: 24%; animation-delay: 1.1s"
+        aria-hidden="true"
+      ></i>
+      <i
+        class="spark"
+        style="left: 30%; top: 72%; animation-delay: 2s"
+        aria-hidden="true"
+      ></i>
+      <i
+        class="spark"
+        style="left: 70%; top: 68%; animation-delay: 0.7s"
+        aria-hidden="true"
+      ></i>
+      <i
+        class="spark"
+        style="left: 48%; top: 14%; animation-delay: 1.6s"
+        aria-hidden="true"
+      ></i>
+      <i
+        class="spark"
+        style="left: 86%; top: 50%; animation-delay: 2.4s"
+        aria-hidden="true"
+      ></i>
+      <div class="stack">
+        <div class="stage" aria-hidden="true">
+          <div class="track"></div>
+          <div class="ripple"></div>
+          <div class="ripple r2"></div>
+          <div class="orbit2"><i class="dot t"></i><i class="dot b"></i></div>
+          <div class="orbit">
+            <div class="sat" style="--a: 0deg">
+              <div class="up" style="--a: 0deg">
+                <div class="chip" style="--d: 0.9s">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M3 4h2l2.4 11h10.2L20 7H6" />
+                    <circle cx="9" cy="19" r="1.5" />
+                    <circle cx="17" cy="19" r="1.5" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div class="sat" style="--a: 90deg">
+              <div class="up" style="--a: 90deg">
+                <div class="chip" style="--d: 1.05s">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M5 5v14M9 5v14M13 5v14M17 5v14M20 5v14" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div class="sat" style="--a: 180deg">
+              <div class="up" style="--a: 180deg">
+                <div class="chip" style="--d: 1.2s">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div class="sat" style="--a: 270deg">
+              <div class="up" style="--a: 270deg">
+                <div class="chip" style="--d: 1.35s">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="core">
+            <div class="tilt">
+              <div class="edge">
+                <div class="face">
+                  <svg viewBox="0 0 24 24">
+                    <path
+                      pathLength="1"
+                      d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="name">Store POS</div>
+        <div class="bar" aria-hidden="true"></div>
+        <div class="msgs">
+          <span id="splash-msg-1">Preparing your store…</span>
+          <span id="splash-msg-2">Syncing sales and stock…</span>
+          <span id="splash-msg-3">Almost ready…</span>
+        </div>
+      </div>
+    </div>
+    <div id="app" inert aria-hidden="true"></div>
+    <script>
+      (function () {
+        var locale = localStorage.getItem("pos_locale");
+        if (locale === "ar") {
+          var m1 = document.getElementById("splash-msg-1");
+          var m2 = document.getElementById("splash-msg-2");
+          var m3 = document.getElementById("splash-msg-3");
+          if (m1) m1.textContent = "جارٍ تجهيز متجرك…";
+          if (m2) m2.textContent = "جارٍ مزامنة المبيعات والمخزون…";
+          if (m3) m3.textContent = "أوشكنا على الانتهاء…";
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

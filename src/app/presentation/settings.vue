@@ -368,7 +368,8 @@
               type="button"
               class="btn btn-outline-secondary"
               :class="{ active: theme.theme === 'dark' }"
-              @click="theme.set('dark')"
+              :disabled="loader.isSwitching.value"
+              @click="onThemeChange('dark', $event)"
             >
               <i class="bi bi-moon mx-1"></i>{{ t("settings.themeDark") }}
             </button>
@@ -376,7 +377,8 @@
               type="button"
               class="btn btn-outline-secondary"
               :class="{ active: theme.theme === 'light' }"
-              @click="theme.set('light')"
+              :disabled="loader.isSwitching.value"
+              @click="onThemeChange('light', $event)"
             >
               <i class="bi bi-sun mx-1"></i>{{ t("settings.themeLight") }}
             </button>
@@ -390,6 +392,7 @@
             id="pref-lang"
             class="form-select"
             :value="locale"
+            :disabled="loader.isSwitching.value"
             @change="onLangChange"
           >
             <option value="en">English</option>
@@ -1142,6 +1145,7 @@ import { useAuthStore } from "../../stores/auth";
 import { useSettingsStore, PAGE_SIZE_OPTIONS } from "../../stores/settings";
 import { useThemeStore } from "../../stores/theme";
 import { setLocale, type Locale } from "../../i18n";
+import { useAppLoader } from "../../composables/useAppLoader";
 import type {
   BackupInfo,
   Currency,
@@ -1155,6 +1159,7 @@ const { t, locale } = useI18n();
 const auth = useAuthStore();
 const settings = useSettingsStore();
 const theme = useThemeStore();
+const loader = useAppLoader();
 const toast = useToast();
 const { confirmDialog } = useConfirm();
 
@@ -1590,9 +1595,31 @@ watch(
 
 /* ---------------- Preferences (F7.5) ---------------- */
 
-function onLangChange(e: Event) {
-  setLocale((e.target as HTMLSelectElement).value as Locale);
+async function onLangChange(e: Event) {
+  if (loader.isSwitching.value) {
+    (e.target as HTMLSelectElement).value = locale.value;
+    return;
+  }
+  const next = (e.target as HTMLSelectElement).value as Locale;
+  const trigger = e.target instanceof HTMLElement ? e.target : null;
+  await loader.runSwitch({
+    trigger,
+    apply: () => {
+      setLocale(next);
+    },
+  });
   flash(t("settings.saved"));
+}
+
+async function onThemeChange(next: "dark" | "light", e: Event) {
+  if (loader.isSwitching.value || theme.theme === next) return;
+  const trigger = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+  await loader.runSwitch({
+    trigger,
+    apply: () => {
+      theme.set(next);
+    },
+  });
 }
 
 function onPageSizeChange(e: Event) {

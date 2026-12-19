@@ -85,11 +85,13 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useAuth } from "../../composables/useAuth";
+import { useAppLoader } from "../../composables/useAppLoader";
 import { useToast } from "../../composables/useToast";
 
 const router = useRouter();
 const { t } = useI18n();
 const auth = useAuth();
+const loader = useAppLoader();
 const toast = useToast();
 
 const newPassword = ref("");
@@ -122,9 +124,14 @@ async function submit() {
 
   submitting.value = true;
   try {
-    await auth.setOwnPassword(newPassword.value);
+    await loader.runSwitch({
+      restoreFocus: false,
+      apply: async () => {
+        await auth.setOwnPassword(newPassword.value);
+        await router.push(auth.user?.roleName === "Cashier" ? "/checkout" : "/");
+      },
+    });
     toast.success(t("changePassword.saved"));
-    await router.push(auth.user?.roleName === "Cashier" ? "/checkout" : "/");
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {

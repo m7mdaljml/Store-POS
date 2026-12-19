@@ -34,5 +34,4 @@ window.addEventListener('unhandledrejection', (event) => {
 
 app.mount('#app')
 
-// F9.1 splash screen: remove once the real app is mounted.
-document.getElementById('splash')?.remove()
+// Startup splash is dismissed by App.vue after session/data readiness + min time.

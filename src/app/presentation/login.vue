@@ -1,7 +1,14 @@
 <template>
   <div class="login-page">
     <aside class="login-brand">
-      <div class="login-brand-logo">
+      <div class="brand-fx" aria-hidden="true">
+        <i class="aurora"></i>
+        <i class="glow g1"></i>
+        <i class="glow g2"></i>
+        <i class="glow g3"></i>
+        <i class="grid"></i>
+      </div>
+      <div class="login-brand-logo brand-content">
         <img
           v-if="settings.storeLogo"
           :src="settings.storeLogo"
@@ -14,7 +21,7 @@
         <span>{{ settings.storeName || t("app.storeName") }}</span>
       </div>
 
-      <div class="login-brand-hero">
+      <div class="login-brand-hero brand-content">
         <h1>{{ t("login.heroTitle") }}</h1>
         <p>{{ t("login.heroSubtitle") }}</p>
         <div class="login-features">
@@ -39,7 +46,7 @@
         </div>
       </div>
 
-      <div class="login-brand-footer">
+      <div class="login-brand-footer brand-content">
         © {{ new Date().getFullYear() }} Mohammad Aljamal · v{{ appVersion }}
       </div>
     </aside>
@@ -159,11 +166,13 @@ import { useI18n } from "vue-i18n";
 import { invoke } from "@tauri-apps/api/core";
 import AuthField from "../../components/AuthField.vue";
 import { useAuth } from "../../composables/useAuth";
+import { useAppLoader } from "../../composables/useAppLoader";
 import { useSettingsStore } from "../../stores/settings";
 
 const router = useRouter();
 const { t } = useI18n();
 const auth = useAuth();
+const loader = useAppLoader();
 const settings = useSettingsStore();
 
 const appVersion = __APP_VERSION__;
@@ -221,23 +230,30 @@ async function submit() {
 
   submitting.value = true;
   try {
-    if (setupMode.value) {
-      await invoke("setup_admin", {
-        username: username.value.trim(),
-        password: password.value,
-        fullName: fullName.value.trim(),
-      });
-      setupMode.value = false;
-      await auth.login(username.value.trim(), password.value);
-    } else {
-      await auth.login(username.value.trim(), password.value);
-    }
-    if (auth.user?.mustChangePassword) {
-      mustChangeAfterLogin.value = true;
-      await router.push({ name: "change-password" });
-    } else {
-      await router.push(auth.user?.roleName === "Cashier" ? "/checkout" : "/");
-    }
+    // Keep the loader up while credentials are verified and the destination
+    // screen is mounted, so the login page never flashes during navigation.
+    await loader.runSwitch({
+      restoreFocus: false,
+      apply: async () => {
+        if (setupMode.value) {
+          await invoke("setup_admin", {
+            username: username.value.trim(),
+            password: password.value,
+            fullName: fullName.value.trim(),
+          });
+          setupMode.value = false;
+          await auth.login(username.value.trim(), password.value);
+        } else {
+          await auth.login(username.value.trim(), password.value);
+        }
+        if (auth.user?.mustChangePassword) {
+          mustChangeAfterLogin.value = true;
+          await router.push({ name: "change-password" });
+        } else {
+          await router.push(auth.user?.roleName === "Cashier" ? "/checkout" : "/");
+        }
+      },
+    });
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
     authFailed.value = !setupMode.value;

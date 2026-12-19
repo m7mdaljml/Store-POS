@@ -31,11 +31,11 @@
     <button
       class="pos-btn icon-btn"
       type="button"
-      :aria-label="
-        isDark ? t('app.switchThemeLight') : t('app.switchThemeDark')
-      "
+      :aria-label="isDark ? t('app.switchThemeLight') : t('app.switchThemeDark')"
       :title="isDark ? t('app.switchThemeLight') : t('app.switchThemeDark')"
-      @click="emit('toggleTheme')"
+      :disabled="controlsDisabled"
+      :aria-disabled="controlsDisabled ? 'true' : undefined"
+      @click="emit('toggleTheme', $event)"
     >
       <i class="bi" :class="isDark ? 'bi-sun' : 'bi-moon'"></i>
     </button>
@@ -45,16 +45,18 @@
       type="button"
       :aria-label="t('app.switchLanguage')"
       :title="t('app.switchLanguage')"
-      @click="emit('toggleLanguage')"
+      :disabled="controlsDisabled"
+      :aria-disabled="controlsDisabled ? 'true' : undefined"
+      @click="emit('toggleLanguage', $event)"
     >
-      <span dir="ltr">{{ localeCode === "ar" ? "ع" : "EN" }}</span>
+      <span dir="ltr">{{ localeCode === "ar" ? "AR" : "EN" }}</span>
     </button>
 
     <button
       v-if="authenticated"
       class="pos-btn"
       type="button"
-      @click="emit('logout')"
+      @click="emit('logout', $event)"
     >
       <i class="bi bi-box-arrow-right"></i>
       <span>{{ t("app.logout") }}</span>
@@ -87,13 +89,14 @@ defineProps<{
   clock: string;
   isDark: boolean;
   localeCode: "en" | "ar";
+  controlsDisabled?: boolean;
 }>();
 
 const emit = defineEmits<{
   (event: "toggleSidebar"): void;
-  (event: "toggleTheme"): void;
-  (event: "toggleLanguage"): void;
-  (event: "logout"): void;
+  (event: "toggleTheme", ev: MouseEvent): void;
+  (event: "toggleLanguage", ev: MouseEvent): void;
+  (event: "logout", ev: MouseEvent): void;
   (event: "close"): void;
 }>();
 

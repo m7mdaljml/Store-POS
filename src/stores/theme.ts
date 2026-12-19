@@ -41,15 +41,19 @@ export const useThemeStore = defineStore("theme", () => {
 
   media.addEventListener("change", followSystem);
 
+  function apply(next: Theme) {
+    theme.value = next;
+    applyTheme(next);
+  }
+
   function toggle() {
     set(isDark.value ? "light" : "dark");
   }
 
   function set(next: Theme) {
-    theme.value = next;
+    apply(next);
     localStorage.setItem(STORAGE_KEY, next);
-    applyTheme(next);
   }
 
-  return { theme, isDark, toggle, set };
+  return { theme, isDark, toggle, set, apply };
 });
