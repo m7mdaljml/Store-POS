@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   color-scheme: light;
   --pos-page-bg: #f5f6fb;
   --pos-sidebar-bg: #ffffff;
@@ -403,7 +403,11 @@ body,
   display: grid;
   place-items: center;
   border-radius: var(--pos-radius-sm);
-  background: linear-gradient(135deg, var(--pos-accent), var(--pos-accent-cyan));
+  background: linear-gradient(
+    135deg,
+    var(--pos-accent),
+    var(--pos-accent-cyan)
+  );
   color: var(--pos-on-accent);
   font-size: 1.15rem;
 }
@@ -1317,7 +1321,11 @@ body,
   padding: 14px 16px;
   border: none;
   border-radius: var(--pos-radius-lg);
-  background: linear-gradient(135deg, var(--pos-success-gradient-from), var(--pos-success-gradient-to));
+  background: linear-gradient(
+    135deg,
+    var(--pos-success-gradient-from),
+    var(--pos-success-gradient-to)
+  );
   color: var(--pos-on-accent);
   font-size: 1.02rem;
   font-weight: 800;
@@ -1352,7 +1360,7 @@ body,
 }
 
 /* ------------------------------------------------------------------ */
-/* Shared page layout (phases 1–4)                                     */
+/* Shared page layout (phases 1â€“4)                                     */
 /* ------------------------------------------------------------------ */
 .page-container {
   max-width: 1200px;
@@ -1663,6 +1671,23 @@ body,
   font-size: 0.9rem;
   cursor: pointer;
   word-break: break-word;
+}
+
+.toast-undo {
+  margin-inline-start: auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--pos-accent, var(--pos-link));
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toast-undo:hover {
+  background: var(--pos-surface-3, var(--pos-hover));
 }
 
 .toast-success {
@@ -2123,6 +2148,10 @@ body,
   grid-template-columns: minmax(0, 1fr);
 }
 
+.app-shell.sidebar-collapsed {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
 .sidebar {
   position: sticky;
   top: 0;
@@ -2160,7 +2189,11 @@ body,
 }
 
 .sidebar-brand-icon {
-  background: linear-gradient(135deg, var(--pos-accent-from), var(--pos-accent-to));
+  background: linear-gradient(
+    135deg,
+    var(--pos-accent-from),
+    var(--pos-accent-to)
+  );
   font-size: 18px;
 }
 
@@ -2215,7 +2248,11 @@ body,
 }
 
 .sidebar-link.active {
-  background: linear-gradient(90deg, var(--pos-active-from), var(--pos-active-to));
+  background: linear-gradient(
+    90deg,
+    var(--pos-active-from),
+    var(--pos-active-to)
+  );
   box-shadow: inset 0 0 0 1px var(--pos-active-border);
   color: var(--pos-active-text);
   font-weight: 600;
@@ -2318,44 +2355,6 @@ body,
   gap: 10px;
 }
 
-.topbar-search {
-  flex: 1 1 420px;
-  max-width: 420px;
-  min-width: 0;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  border: 1px solid var(--pos-card-border);
-  border-radius: 12px;
-  background: var(--pos-card-bg);
-  color: var(--pos-text-dim);
-}
-
-.topbar-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--pos-text);
-  font-size: 14px;
-}
-
-.topbar-search input::placeholder {
-  color: var(--pos-placeholder);
-  opacity: 1;
-}
-
-.topbar-search input:focus {
-  outline: none;
-}
-
-.topbar-search:focus-within {
-  outline: 2px solid var(--pos-focus);
-  outline-offset: 2px;
-}
-
 .topbar-spacer {
   flex: 1 1 auto;
 }
@@ -2382,7 +2381,10 @@ body,
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: filter 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition:
+    filter 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .pos-btn:hover {
@@ -2397,7 +2399,11 @@ body,
 
 .pos-btn.primary {
   border-color: transparent;
-  background: linear-gradient(135deg, var(--pos-accent-from), var(--pos-accent-to));
+  background: linear-gradient(
+    135deg,
+    var(--pos-accent-from),
+    var(--pos-accent-to)
+  );
   color: var(--pos-on-accent);
 }
 
@@ -3125,7 +3131,13 @@ body,
 .brand-fx .aurora {
   position: absolute;
   inset: -50%;
-  background: conic-gradient(from 0deg, var(--glow-1), var(--glow-3), var(--glow-2), var(--glow-1));
+  background: conic-gradient(
+    from 0deg,
+    var(--glow-1),
+    var(--glow-3),
+    var(--glow-2),
+    var(--glow-1)
+  );
   filter: blur(100px);
   opacity: var(--aurora-op);
   animation: fx-spin 40s linear infinite;
@@ -3172,8 +3184,16 @@ body,
     linear-gradient(var(--pos-grid-overlay) 1px, transparent 1px),
     linear-gradient(90deg, var(--pos-grid-overlay) 1px, transparent 1px);
   background-size: 48px 48px;
-  -webkit-mask-image: radial-gradient(ellipse at center, var(--pos-mask-solid) 30%, transparent 75%);
-  mask-image: radial-gradient(ellipse at center, var(--pos-mask-solid) 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(
+    ellipse at center,
+    var(--pos-mask-solid) 30%,
+    transparent 75%
+  );
+  mask-image: radial-gradient(
+    ellipse at center,
+    var(--pos-mask-solid) 30%,
+    transparent 75%
+  );
   animation: fx-grid 24s linear infinite;
 }
 
@@ -3199,7 +3219,11 @@ body,
   display: grid;
   place-items: center;
   border-radius: 13px;
-  background: linear-gradient(135deg, var(--pos-accent-from), var(--pos-accent-to));
+  background: linear-gradient(
+    135deg,
+    var(--pos-accent-from),
+    var(--pos-accent-to)
+  );
   color: var(--pos-on-accent);
   font-size: 22px;
 }
@@ -3214,7 +3238,11 @@ body,
   position: absolute;
   inset: -6px;
   border-radius: 18px;
-  background: linear-gradient(135deg, var(--pos-accent-from), var(--pos-accent-to));
+  background: linear-gradient(
+    135deg,
+    var(--pos-accent-from),
+    var(--pos-accent-to)
+  );
   filter: blur(14px);
   opacity: 0.6;
   z-index: 0;
@@ -3353,7 +3381,9 @@ body,
   background: var(--pos-input-bg);
   color: var(--pos-text);
   font: 400 15px var(--pos-font);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .auth-input::placeholder {
@@ -3426,12 +3456,18 @@ body,
   gap: 10px;
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(135deg, var(--pos-accent-from), var(--pos-accent-to));
+  background: linear-gradient(
+    135deg,
+    var(--pos-accent-from),
+    var(--pos-accent-to)
+  );
   box-shadow: var(--pos-primary-shadow);
   color: var(--pos-on-accent);
   font: 600 15px var(--pos-font);
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.15s ease;
+  transition:
+    filter 0.15s ease,
+    transform 0.15s ease;
 }
 
 .login-submit:hover:not(:disabled) {
@@ -3615,4 +3651,72 @@ html.animations-paused .login-brand-tile::after {
   .login-brand-hero h1 {
     font-size: 32px;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Checkout focus mode: shared sidebar + topbar, checkout fills the rest */
+/* ------------------------------------------------------------------ */
+#app-shell-root.co-focus .app-shell {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#app-shell-root.co-focus .app-shell .main-area {
+  height: 100%;
+  min-height: 0;
+  padding: 0 28px 28px;
+  gap: 0;
+  overflow: hidden;
+}
+
+#app-shell-root.co-focus .app-shell .content {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+}
+
+#app-shell-root.co-focus .toast-host {
+  bottom: 22px;
+  inset-inline-start: 50%;
+  inset-inline-end: auto;
+  transform: translateX(-50%);
+  align-items: center;
+  max-width: calc(100vw - 32px);
+  font-family: Manrope, system-ui, sans-serif;
+  color: var(--co-ink);
+}
+
+#app-shell-root.co-focus .toast-item {
+  align-items: center;
+  gap: 14px;
+  padding: 6px 8px 6px 18px;
+  padding-inline-start: 18px;
+  padding-inline-end: 8px;
+  background: var(--co-ink);
+  color: var(--co-panel);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  font-weight: 700;
+  font-family: Manrope, system-ui, sans-serif;
+}
+
+#app-shell-root.co-focus .toast-undo {
+  color: var(--co-undo);
+  font-size: 14px;
+}
+
+
+.app-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
 }

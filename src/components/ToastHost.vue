@@ -2,24 +2,39 @@
   <div class="toast-host" aria-live="polite">
     <TransitionGroup name="toast">
       <div
-        v-for="t in toast.items"
-        :key="t.id"
+        v-for="item in toast.items"
+        :key="item.id"
         class="toast-item"
-        :class="'toast-' + t.type"
+        :class="'toast-' + item.type"
         role="status"
-        @click="toast.dismiss(t.id)"
+        @click="!item.undo && toast.dismiss(item.id)"
       >
-        <i class="bi mx-2" :class="icons[t.type]"></i>
-        <span>{{ t.message }}</span>
+        <i v-if="!item.undo" class="bi mx-2" :class="icons[item.type]"></i>
+        <span>{{ item.message }}</span>
+        <button
+          v-if="item.undo"
+          class="toast-undo"
+          type="button"
+          @click.stop="
+            () => {
+              toast.dismiss(item.id);
+              item.undo?.();
+            }
+          "
+        >
+          {{ t("common.undo") }}
+        </button>
       </div>
     </TransitionGroup>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { useToast } from "../composables/useToast";
 
 const toast = useToast();
+const { t } = useI18n();
 const icons: Record<string, string> = {
   success: "bi-check-circle-fill",
   error: "bi-exclamation-triangle-fill",

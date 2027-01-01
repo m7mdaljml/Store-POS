@@ -6,14 +6,20 @@ export interface Toast {
   id: number;
   type: ToastType;
   message: string;
+  undo?: () => void;
 }
 
 const state = reactive<{ items: Toast[] }>({ items: [] });
 let nextId = 1;
 
-function show(type: ToastType, message: string, timeoutMs = 4500): number {
+function show(
+  type: ToastType,
+  message: string,
+  timeoutMs = 4500,
+  undo?: () => void,
+): number {
   const id = nextId++;
-  state.items.push({ id, type, message });
+  state.items.push({ id, type, message, undo });
   if (state.items.length > 6) state.items.shift();
   window.setTimeout(() => dismiss(id), timeoutMs);
   return id;
@@ -32,5 +38,7 @@ export function useToast() {
     success: (msg: string) => show("success", msg),
     error: (msg: string) => show("error", msg, 7000),
     info: (msg: string) => show("info", msg),
+    /** 5-second undo toast used by checkout destructive actions. */
+    undo: (msg: string, action: () => void) => show("info", msg, 5000, action),
   };
 }

@@ -4,26 +4,13 @@
       v-if="authenticated"
       class="sidebar-toggle"
       type="button"
-      :aria-label="t('app.toggleSidebar')"
+      :aria-label="collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')"
+      :title="collapsed ? t('app.expandSidebar') : t('app.collapseSidebar')"
       :aria-expanded="!collapsed"
       @click="emit('toggleSidebar')"
     >
-      <i
-        class="bi"
-        :class="collapsed ? 'bi-chevron-double-right' : 'bi-chevron-double-left'"
-      ></i>
+      <AppIcon name="side" />
     </button>
-
-    <label v-if="authenticated" class="topbar-search">
-      <i class="bi bi-search"></i>
-      <input
-        v-model="search"
-        type="search"
-        :placeholder="t('app.searchPlaceholder')"
-        :aria-label="t('app.searchPlaceholder')"
-      />
-    </label>
-    <div v-else class="topbar-spacer"></div>
 
     <div class="topbar-spacer"></div>
     <div class="topbar-date" dir="ltr">{{ clock }}</div>
@@ -31,7 +18,9 @@
     <button
       class="pos-btn icon-btn"
       type="button"
-      :aria-label="isDark ? t('app.switchThemeLight') : t('app.switchThemeDark')"
+      :aria-label="
+        isDark ? t('app.switchThemeLight') : t('app.switchThemeDark')
+      "
       :title="isDark ? t('app.switchThemeLight') : t('app.switchThemeDark')"
       :disabled="controlsDisabled"
       :aria-disabled="controlsDisabled ? 'true' : undefined"
@@ -61,11 +50,7 @@
       <i class="bi bi-box-arrow-right"></i>
       <span>{{ t("app.logout") }}</span>
     </button>
-    <RouterLink
-      v-else-if="!loginRoute"
-      to="/login"
-      class="pos-btn primary"
-    >
+    <RouterLink v-else-if="!loginRoute" to="/login" class="pos-btn primary">
       <i class="bi bi-box-arrow-in-right"></i>
       <span>{{ t("app.login") }}</span>
     </RouterLink>
@@ -78,9 +63,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
 import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
+import AppIcon from "./icons/AppIcon.vue";
 
 defineProps<{
   authenticated: boolean;
@@ -101,5 +86,4 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const search = ref("");
 </script>

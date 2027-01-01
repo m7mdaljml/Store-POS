@@ -3,7 +3,7 @@
     <div class="sidebar-brand">
       <img v-if="storeLogo" :src="storeLogo" class="brand-logo" alt="" />
       <div v-else class="sidebar-brand-icon">
-        <i class="bi bi-shop"></i>
+        <AppIcon name="store" />
       </div>
       <div v-if="!collapsed" class="sidebar-brand-meta">
         <div class="sidebar-brand-name">{{ storeName }}</div>
@@ -22,7 +22,7 @@
           active-class="active"
           :title="item.label"
         >
-          <i class="bi sidebar-link-icon" :class="item.icon"></i>
+          <AppIcon class="sidebar-link-icon" :name="iconName(item.icon)" />
           <span v-if="!collapsed">{{ item.label }}</span>
         </RouterLink>
       </div>
@@ -43,6 +43,8 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
+import AppIcon from "./icons/AppIcon.vue";
+import { APP_ICON_PATHS, type AppIconName } from "./icons/appIcons";
 import type { AuthUser, SidebarNavSection } from "../types";
 
 defineProps<{
@@ -55,4 +57,8 @@ defineProps<{
 }>();
 
 const { t } = useI18n();
+
+function iconName(icon: string): AppIconName {
+  return (icon in APP_ICON_PATHS ? icon : "box") as AppIconName;
+}
 </script>
