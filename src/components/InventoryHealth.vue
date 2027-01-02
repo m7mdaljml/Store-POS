@@ -3,14 +3,14 @@
     <div class="panel-title">{{ t("dashboard.inventoryHealth") }}</div>
     <div class="inventory-body">
       <svg class="donut" viewBox="0 0 36 36" role="img" :aria-label="`${percentage}%`">
-        <circle class="donut-track" cx="18" cy="18" r="14" fill="none" stroke-width="4" />
+        <circle class="donut-track" cx="18" cy="18" r="14" fill="none" stroke-width="3.6" />
         <circle
           class="donut-value"
           cx="18"
           cy="18"
           r="14"
           fill="none"
-          stroke-width="4"
+          stroke-width="3.6"
           :stroke-dasharray="`${(percentage / 100) * circumference} ${circumference}`"
         />
         <text

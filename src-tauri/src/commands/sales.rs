@@ -1,4 +1,4 @@
-﻿use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use tauri::{AppHandle, Runtime};
 
@@ -128,7 +128,8 @@ pub struct SaleResult {
 #[serde(rename_all = "camelCase")]
 pub struct VoidSaleInput {
     pub sale_id: i64,
-    pub reason: String,
+    #[serde(default)]
+    pub reason: Option<String>,
     pub user_id: Option<i64>,
 }
 
@@ -195,6 +196,21 @@ pub struct ListSalesInput {
     pub search: Option<String>,
     pub limit: Option<i64>,
     pub offset: Option<i64>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SalesCounts {
+    pub all: i64,
+    pub completed: i64,
+    pub voided: i64,
+    pub refunded: i64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SalesCountsInput {
+    pub search: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -868,7 +884,11 @@ pub async fn cancel_held_sale<R: Runtime>(
 /// customer-credit ledger charge and writes an audit entry. All in one
 /// transaction so a failed reversal leaves the sale untouched.
 pub async fn reverse_sale(pool: &sqlx::SqlitePool, input: VoidSaleInput) -> Result<(), String> {
-    let reason = optional_field(&Some(input.reason)).ok_or("Void reason is required")?;
+    let reason = optional_field(&input.reason);
+    let reason_note = match &reason {
+        Some(r) => format!(": {r}"),
+        None => String::new(),
+    };
 
     let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
 
@@ -919,7 +939,7 @@ pub async fn reverse_sale(pool: &sqlx::SqlitePool, input: VoidSaleInput) -> Resu
         .bind(product_id)
         .bind(qty)
         .bind(input.sale_id)
-        .bind(format!("Void sale {sale_no}: {reason}"))
+        .bind(format!("Void sale {sale_no}{reason_note}"))
         .bind(input.user_id)
         .execute(&mut *tx)
         .await
@@ -966,7 +986,7 @@ pub async fn reverse_sale(pool: &sqlx::SqlitePool, input: VoidSaleInput) -> Resu
             .bind(input.sale_id)
             .bind(-amount)
             .bind(balance_after)
-            .bind(format!("Void sale {sale_no}: {reason}"))
+            .bind(format!("Void sale {sale_no}{reason_note}"))
             .bind(input.user_id)
             .execute(&mut *tx)
             .await
@@ -980,7 +1000,7 @@ pub async fn reverse_sale(pool: &sqlx::SqlitePool, input: VoidSaleInput) -> Resu
     )
     .bind(input.user_id)
     .bind(input.sale_id)
-    .bind(format!("Voided sale {sale_no}: {reason}"))
+    .bind(format!("Voided sale {sale_no}{reason_note}"))
     .execute(&mut *tx)
     .await
     .map_err(|e| e.to_string())?;
@@ -1098,6 +1118,61 @@ pub async fn query_sales(
         });
     }
     Ok(Page { items: out, total })
+}
+
+#[tauri::command]
+pub async fn get_sales_counts<R: Runtime>(
+    app: AppHandle<R>,
+    input: Option<SalesCountsInput>,
+) -> Result<SalesCounts, String> {
+    guard::require(&app, Some("sales.void"))?;
+    let pool = db::pool(&app).await?;
+    query_sales_counts(&pool, input.and_then(|i| i.search)).await
+}
+
+/// Counts sales across the full result set matching `search` (independent of
+/// pagination or active status filter), matching frontend displayStatus logic.
+pub async fn query_sales_counts(
+    pool: &sqlx::SqlitePool,
+    search: Option<String>,
+) -> Result<SalesCounts, String> {
+    let pattern = search
+        .as_deref()
+        .map(|s| format!("%{}%", s.trim()))
+        .filter(|p| p != "%%");
+
+    let row = sqlx::query(
+        "SELECT
+            COUNT(*) AS all_count,
+            COALESCE(SUM(CASE WHEN s.status = 'completed' AND COALESCE(r.refunded_amount, 0.0) <= 0.005 THEN 1 ELSE 0 END), 0) AS completed_count,
+            COALESCE(SUM(CASE WHEN s.status = 'voided' THEN 1 ELSE 0 END), 0) AS voided_count,
+            COALESCE(SUM(CASE WHEN s.status != 'voided' AND COALESCE(r.refunded_amount, 0.0) > 0.005 THEN 1 ELSE 0 END), 0) AS refunded_count
+         FROM sales s
+         LEFT JOIN users u ON u.id = s.user_id
+         LEFT JOIN customers c ON c.id = s.customer_id
+         LEFT JOIN (
+             SELECT sale_id, SUM(amount) AS refunded_amount
+             FROM refunds
+             GROUP BY sale_id
+         ) r ON r.sale_id = s.id
+         WHERE (? IS NULL OR s.sale_no LIKE ? OR COALESCE(c.name, '') LIKE ? OR COALESCE(u.username, '') LIKE ?
+                OR CAST(s.id AS TEXT) LIKE ?)",
+    )
+    .bind(&pattern)
+    .bind(&pattern)
+    .bind(&pattern)
+    .bind(&pattern)
+    .bind(&pattern)
+    .fetch_one(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    Ok(SalesCounts {
+        all: row.try_get("all_count").map_err(|e| e.to_string())?,
+        completed: row.try_get("completed_count").map_err(|e| e.to_string())?,
+        voided: row.try_get("voided_count").map_err(|e| e.to_string())?,
+        refunded: row.try_get("refunded_count").map_err(|e| e.to_string())?,
+    })
 }
 
 /// Loads a completed sale with the quantity already refunded on every line so
@@ -2114,7 +2189,7 @@ mod tests {
             &pool,
             VoidSaleInput {
                 sale_id: sale.sale_id,
-                reason: "Too late".into(),
+                reason: Some("Too late".into()),
                 user_id: Some(1),
             },
         )
@@ -2203,7 +2278,7 @@ mod tests {
             &pool,
             VoidSaleInput {
                 sale_id: sale.sale_id,
-                reason: "Damaged goods".into(),
+                reason: Some("Damaged goods".into()),
                 user_id: Some(1),
             },
         )
@@ -2249,7 +2324,7 @@ mod tests {
             &pool,
             VoidSaleInput {
                 sale_id: sale.sale_id,
-                reason: "Again".into(),
+                reason: Some("Again".into()),
                 user_id: Some(1),
             },
         )
@@ -2259,7 +2334,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn void_sale_rejects_missing_reason_and_reverses_credit() {
+    async fn void_sale_allows_blank_reason_and_reverses_credit() {
         let pool = mem_pool().await;
         sample_product(&pool, 1, "Coffee", 20.0, 5.0).await;
         sample_customer(&pool, 1, "Alice").await;
@@ -2286,36 +2361,25 @@ mod tests {
         .unwrap();
         assert!((balance_of(&pool, 1).await - 5.0).abs() < 0.001);
 
-        // Missing reason is rejected and leaves the sale untouched.
-        let err = reverse_sale(
-            &pool,
-            VoidSaleInput {
-                sale_id: sale.sale_id,
-                reason: "   ".into(),
-                user_id: Some(1),
-            },
-        )
-        .await
-        .unwrap_err();
-        assert!(err.contains("reason"));
-        let status: (String,) = sqlx::query_as("SELECT status FROM sales WHERE id = ?")
-            .bind(sale.sale_id)
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-        assert_eq!(status.0, "completed");
-
-        // Voiding reverses the customer's balance.
+        // Blank reason is allowed, stores NULL void_reason, and reverses credit.
         reverse_sale(
             &pool,
             VoidSaleInput {
                 sale_id: sale.sale_id,
-                reason: "Customer changed their mind".into(),
+                reason: Some("   ".into()),
                 user_id: Some(1),
             },
         )
         .await
         .unwrap();
+        let row: (String, Option<String>) =
+            sqlx::query_as("SELECT status, void_reason FROM sales WHERE id = ?")
+                .bind(sale.sale_id)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(row.0, "voided");
+        assert_eq!(row.1, None);
         assert!((balance_of(&pool, 1).await - 0.0).abs() < 0.001);
 
         let ledger: (String, f64, f64) = sqlx::query_as(
@@ -2358,7 +2422,7 @@ mod tests {
             &pool,
             VoidSaleInput {
                 sale_id: sale.sale_id,
-                reason: "Test void".into(),
+                reason: Some("Test void".into()),
                 user_id: Some(1),
             },
         )
@@ -2396,6 +2460,12 @@ mod tests {
         .unwrap()
         .items;
         assert!(completed.is_empty());
+
+        let counts = query_sales_counts(&pool, None).await.unwrap();
+        assert_eq!(counts.all, 1);
+        assert_eq!(counts.completed, 0);
+        assert_eq!(counts.voided, 1);
+        assert_eq!(counts.refunded, 0);
     }
 
     #[tokio::test]

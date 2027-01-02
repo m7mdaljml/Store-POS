@@ -208,6 +208,7 @@ pub fn run() {
       commands::sales::refund_sale,
       commands::sales::get_sale_for_refund,
       commands::sales::list_sales,
+      commands::sales::get_sales_counts,
       commands::sales::hold_sale,
       commands::sales::resume_sale,
       commands::sales::cancel_held_sale,
